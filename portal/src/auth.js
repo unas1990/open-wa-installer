@@ -40,14 +40,8 @@ function listUsers() {
     )
     .all();
 }
-function ensureAdmin() {
-  const count = db.prepare('SELECT COUNT(*) c FROM users').get().c;
-  if (count === 0) {
-    const u = process.env.ADMIN_USER || 'admin';
-    const p = process.env.ADMIN_PASS || 'change-me';
-    createUser(u, p, 'admin');
-    console.log('Created default portal admin:', u);
-  }
+function hasUsers() {
+  return db.prepare('SELECT COUNT(*) c FROM users').get().c > 0;
 }
 function requireAuth(req, res, next) {
   if (!req.session || !req.session.user) return res.redirect('/login');
@@ -102,7 +96,7 @@ module.exports = {
   updatePassword,
   deleteUser,
   listUsers,
-  ensureAdmin,
+  hasUsers,
   requireAuth,
   requireRole,
   saveUserKey,

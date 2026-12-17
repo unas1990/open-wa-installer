@@ -8,8 +8,6 @@ const db = require('./db');
 const openwa = require('./openwa');
 const accounts = require('./accounts');
 
-auth.ensureAdmin();
-
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
@@ -38,11 +36,32 @@ const json = express.json();
 // readable error page instead of an unhandled promise.
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-app.get('/login', (req, res) => res.render('login', { error: null }));
+app.get('/login', (req, res) => res.render('login', { error: null, needsSetup: !auth.hasUsers() }));
+
+// First run: no account exists yet, so the visitor creates the admin one.
+// Nothing is pre-created from .env, and the form disappears once a user exists.
+app.post('/setup', urlencoded, (req, res) => {
+  if (auth.hasUsers()) return res.redirect('/login');
+  const username = (req.body.username || '').trim();
+  const password = req.body.password || '';
+  const confirm = req.body.confirm || '';
+  const fail = error => res.status(400).render('login', { error, needsSetup: true });
+  if (!/^[a-zA-Z0-9._-]{3,64}$/.test(username)) {
+    return fail('Username 3-64 karakter: huruf, angka, titik, dash, atau underscore');
+  }
+  if (password.length < 8) return fail('Password minimal 8 karakter');
+  if (password !== confirm) return fail('Password tidak cocok');
+  auth.createUser(username, password, 'admin');
+  const u = auth.getUser(username);
+  req.session.userId = u.id;
+  req.session.user = { id: u.id, username: u.username, role: u.role };
+  res.redirect('/auto-login');
+});
+
 app.post('/login', urlencoded, (req, res) => {
   const u = auth.getUser(req.body.username);
   if (!u || !auth.checkPassword(req.body.password, u.password_hash)) {
-    return res.render('login', { error: 'Invalid credentials' });
+    return res.render('login', { error: 'Invalid credentials', needsSetup: false });
   }
   req.session.userId = u.id;
   req.session.user = { id: u.id, username: u.username, role: u.role };

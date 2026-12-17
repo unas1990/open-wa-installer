@@ -25,10 +25,10 @@ sudo bash installer/install.sh
 ```
 
 Installer akan:
-- Install Node 22, Docker, PM2
+- Install Node 22 dan Docker
 - Clone OpenWA ke `/opt/openwa` (backend port 2786, bind 127.0.0.1)
-- Setup portal di `/opt/openwa-portal` (public port, default 2785)
-- Buat admin portal dari prompt
+- Setup portal di `/opt/openwa-portal` (public port, default 2785), dijalankan lewat systemd
+- Tidak membuat akun/password apa pun: login pertama kamu yang membuat akun admin sendiri
 
 ## Akses
 
@@ -50,6 +50,6 @@ Installer tidak menghapus data: database portal tetap di `/opt/openwa-portal/dat
 ## Catatan
 
 - NAT: public port -> internal portal port (default 2785).
-- Data OpenWA persist di volume Docker. Data portal di `/opt/openwa-portal/data`.
+- Login pertama membuka halaman **Buat Admin Portal**: isi username dan password sendiri. Tidak ada password default.
+- Data OpenWA ada di `/opt/openwa/data` (bind mount). Data portal di `/opt/openwa-portal/data`.
 - Portal memakai key root hanya di server; browser tiap user memakai key user masing-masing.
-- Ganti password admin default segera setelah install.

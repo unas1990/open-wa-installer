@@ -50,7 +50,7 @@ BIND_HOST=127.0.0.1
 API_PORT=$BACKEND_PORT
 NODE_ENV=production
 TZ=UTC
-TRUSTED_PROXIES=127.0.0.1
+TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12
 CSP_UPGRADE_INSECURE_REQUESTS=false
 EOF
 else
@@ -58,40 +58,58 @@ else
   grep -q '^API_PORT=' .env && sed -i "s|^API_PORT=.*|API_PORT=$BACKEND_PORT|" .env || echo "API_PORT=$BACKEND_PORT" >> .env
   # The portal proxies same-origin HTTP: trust its forwarded headers and stop
   # the dashboard CSP from upgrading assets to https (blank page over plain HTTP).
-  grep -q '^TRUSTED_PROXIES=' .env && sed -i "s|^TRUSTED_PROXIES=.*|TRUSTED_PROXIES=127.0.0.1|" .env || echo 'TRUSTED_PROXIES=127.0.0.1' >> .env
+  grep -q '^TRUSTED_PROXIES=' .env && sed -i "s|^TRUSTED_PROXIES=.*|TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12|" .env || echo 'TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12' >> .env
   grep -q '^CSP_UPGRADE_INSECURE_REQUESTS=' .env && sed -i "s|^CSP_UPGRADE_INSECURE_REQUESTS=.*|CSP_UPGRADE_INSECURE_REQUESTS=false|" .env || echo 'CSP_UPGRADE_INSECURE_REQUESTS=false' >> .env
 fi
 
-docker compose -f docker-compose.dev.yml up -d --build
+# A non-zero compose exit (a plugin warning, a stopped one-shot service) does
+# not mean the API is down: only judge by the container. Killing the script here
+# used to leave the portal half-installed.
+if ! docker compose -f docker-compose.dev.yml up -d --build; then
+  docker ps --format '{{.Names}}' | grep -q '^openwa-api$' || { echo "OpenWA gagal start"; exit 1; }
+fi
 
 # Portal setup
 SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$PORTAL_DIR"
-rsync -a --exclude node_modules --exclude .git "$SRC_DIR/portal/" "$PORTAL_DIR/" 2>/dev/null || cp -r "$SRC_DIR/portal"/* "$PORTAL_DIR"/
+rsync -a --exclude node_modules --exclude .git --exclude data "$SRC_DIR/portal/" "$PORTAL_DIR/" 2>/dev/null || cp -r "$SRC_DIR/portal"/* "$PORTAL_DIR"/
 cd "$PORTAL_DIR"
 if [ ! -f .env ]; then
-  ADMIN_USER=$(whiptail --inputbox "Portal admin username" 8 40 admin 3>&1 1>&2 2>&3)
-  ADMIN_PASS=$(whiptail --passwordbox "Portal admin password" 8 40 3>&1 1>&2 2>&3)
   SECRET=$(openssl rand -hex 32)
   cat > .env <<EOF
 PORT=$PUBLIC_PORT
 SESSION_SECRET=$SECRET
 DB_PATH=$PORTAL_DIR/data/portal.db
 BACKEND_URL=http://127.0.0.1:$BACKEND_PORT
-ADMIN_USER=$ADMIN_USER
-ADMIN_PASS=$ADMIN_PASS
 NODE_ENV=production
 EOF
 fi
 mkdir -p data
 npm install --omit=dev
 
-# PM2 for portal
-npm install -g pm2 2>/dev/null || true
-pm2 delete openwa-portal 2>/dev/null || true
-pm2 start src/server.js --name openwa-portal --cwd "$PORTAL_DIR"
-pm2 save
-pm2 startup systemd -u root --hp /root >/dev/null 2>&1 || true
+# systemd keeps the portal running (and restarts it after reboot). No admin
+# account is seeded here: the first visitor creates it on the login page.
+cat > /etc/systemd/system/openwa-portal.service <<EOF
+[Unit]
+Description=OpenWA Auth Portal
+After=network.target docker.service
+Wants=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=$PORTAL_DIR
+EnvironmentFile=$PORTAL_DIR/.env
+ExecStart=$(command -v node) $PORTAL_DIR/src/server.js
+Restart=always
+RestartSec=3
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable openwa-portal
+systemctl restart openwa-portal
 
 # firewall
 if command -v ufw >/dev/null; then
