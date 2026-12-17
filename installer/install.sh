@@ -11,7 +11,7 @@ PORTAL_DIR="/opt/openwa-portal"
 REPO_URL="https://github.com/rmyndharis/OpenWA.git"
 
 apt-get update
-apt-get install -y ca-certificates curl gnupg git whiptail
+apt-get install -y ca-certificates curl gnupg git whiptail rsync
 
 # Node 22
 if ! command -v node >/dev/null 2>&1; then
@@ -50,10 +50,16 @@ BIND_HOST=127.0.0.1
 API_PORT=$BACKEND_PORT
 NODE_ENV=production
 TZ=UTC
+TRUSTED_PROXIES=127.0.0.1
+CSP_UPGRADE_INSECURE_REQUESTS=false
 EOF
 else
   grep -q '^BIND_HOST=' .env && sed -i "s|^BIND_HOST=.*|BIND_HOST=127.0.0.1|" .env || echo 'BIND_HOST=127.0.0.1' >> .env
   grep -q '^API_PORT=' .env && sed -i "s|^API_PORT=.*|API_PORT=$BACKEND_PORT|" .env || echo "API_PORT=$BACKEND_PORT" >> .env
+  # The portal proxies same-origin HTTP: trust its forwarded headers and stop
+  # the dashboard CSP from upgrading assets to https (blank page over plain HTTP).
+  grep -q '^TRUSTED_PROXIES=' .env && sed -i "s|^TRUSTED_PROXIES=.*|TRUSTED_PROXIES=127.0.0.1|" .env || echo 'TRUSTED_PROXIES=127.0.0.1' >> .env
+  grep -q '^CSP_UPGRADE_INSECURE_REQUESTS=' .env && sed -i "s|^CSP_UPGRADE_INSECURE_REQUESTS=.*|CSP_UPGRADE_INSECURE_REQUESTS=false|" .env || echo 'CSP_UPGRADE_INSECURE_REQUESTS=false' >> .env
 fi
 
 docker compose -f docker-compose.dev.yml up -d --build

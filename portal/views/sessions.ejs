@@ -1,0 +1,40 @@
+<%- include('_header', { title: 'Semua Sesi WhatsApp', user }) %>
+<% if(error){ %><div class="err"><%= error %></div><% } %>
+
+<div class="card">
+<h2>Buat Sesi Baru</h2>
+<form method="post" action="/sessions/create" class="row">
+<input name="name" placeholder="nama sesi" required>
+<select name="user_id">
+  <option value="">(tanpa pemilik)</option>
+  <% users.forEach(u=>{ %><option value="<%= u.id %>"><%= u.username %></option><% }) %>
+</select>
+<button type="submit">Create</button>
+</form>
+</div>
+
+<table>
+<tr><th>ID</th><th>Nama</th><th>Status</th><th>Nomor</th><th>Pemilik</th><th>Aksi</th></tr>
+<% sessions.forEach(s=>{ %>
+<tr>
+<td class="mono"><%= s.id %></td>
+<td><%= s.name %></td>
+<td><span class="badge"><%= s.status %></span></td>
+<td><%= s.phone || s.pushName || '-' %></td>
+<td><%= s.owner ? s.owner.username : '-' %></td>
+<td>
+  <div class="row">
+  <form method="post" action="/sessions/<%= s.id %>/assign" class="row">
+    <select name="user_id">
+      <option value="">(lepas)</option>
+      <% users.forEach(u=>{ %><option value="<%= u.id %>" <%= s.owner && s.owner.id===u.id ? 'selected' : '' %>><%= u.username %></option><% }) %>
+    </select>
+    <button type="submit" class="secondary">Set pemilik</button>
+  </form>
+  <form method="post" action="/sessions/<%= s.id %>/delete" onsubmit="return confirm('Hapus sesi WhatsApp ini?')"><button type="submit" class="danger">Hapus</button></form>
+  </div>
+</td>
+</tr>
+<% }) %>
+</table>
+</body></html>

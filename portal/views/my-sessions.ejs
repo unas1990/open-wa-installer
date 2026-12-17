@@ -1,0 +1,28 @@
+<%- include('_header', { title: 'Sesi Saya', user }) %>
+<% if(error){ %><div class="err"><%= error %></div><% } %>
+
+<% if(user.can_create_sessions){ %>
+<div class="card">
+<h2>Buat Sesi Baru</h2>
+<form method="post" action="/my/sessions/create" class="row">
+<input name="name" placeholder="nama sesi (opsional)">
+<button type="submit">Buat sesi</button>
+</form>
+<p class="muted">Setelah dibuat, buka dashboard lalu scan QR di halaman Sessions untuk menghubungkan WhatsApp.</p>
+</div>
+<% } %>
+
+<table>
+<tr><th>ID</th><th>Nama</th><th>Status</th><th>Nomor</th></tr>
+<% sessions.forEach(s=>{ %>
+<tr>
+<td class="mono"><%= s.id %></td>
+<td><%= s.name %></td>
+<td><span class="badge"><%= s.status %></span></td>
+<td><%= s.phone || s.pushName || '-' %></td>
+</tr>
+<% }) %>
+<% if(!sessions.length){ %><tr><td colspan="4" class="muted">Belum ada sesi.</td></tr><% } %>
+</table>
+<p><a href="/auto-login">Buka dashboard OpenWA</a></p>
+</body></html>

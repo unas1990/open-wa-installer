@@ -1,0 +1,16 @@
+<%- include('_header', { title: 'API Key Saya', user }) %>
+
+<div class="card">
+<h2>API Key OpenWA milik <%= user.username %></h2>
+<% if(user.openwa_key){ %>
+<details open><summary>Tampilkan / sembunyikan</summary><code id="key"><%= user.openwa_key %></code></details>
+<p class="row">
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('key').textContent).then(()=>alert('Copied'))">Copy</button>
+</p>
+<% } else { %><p class="muted">Belum dibuat.</p><% } %>
+<p class="muted">Key ini dipakai otomatis saat login ke dashboard. Scope-nya mengikuti sesi yang kamu miliki.</p>
+<form method="post" action="/my/key/regenerate" onsubmit="return confirm('Buat key baru? Key lama langsung tidak berlaku.')">
+<button type="submit" class="danger">Regenerate key</button>
+</form>
+</div>
+</body></html>
