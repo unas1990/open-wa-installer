@@ -127,18 +127,40 @@ systemctl daemon-reload
 systemctl enable openwa-portal
 systemctl restart openwa-portal
 
+# "Installed" means it answers. A missing file or a bad .env used to leave a
+# dead portal behind a successful-looking install, so prove it serves first.
+PORTAL_PORT=$(grep -m1 '^PORT=' "$PORTAL_DIR/.env" | cut -d= -f2-)
+PORTAL_PORT=${PORTAL_PORT:-$PUBLIC_PORT}
+PORTAL_OK=0
+for i in $(seq 1 30); do
+  if curl -sf "http://127.0.0.1:$PORTAL_PORT/login" >/dev/null 2>&1; then
+    PORTAL_OK=1
+    break
+  fi
+  sleep 2
+done
+if [ "$PORTAL_OK" -ne 1 ]; then
+  echo "Portal tidak merespons di http://127.0.0.1:$PORTAL_PORT/login. Log terakhir:"
+  journalctl -u openwa-portal -n 30 --no-pager || true
+  exit 1
+fi
+echo "Portal OK: http://127.0.0.1:$PORTAL_PORT/login"
+
 # firewall
 if command -v ufw >/dev/null; then
   ufw allow "${PUBLIC_PORT}/tcp" || true
 fi
 
 echo "Waiting for OpenWA backend..."
+BACKEND_OK=0
 for i in $(seq 1 60); do
   if docker exec openwa-api curl -sf http://localhost:2785/api/health/ready >/dev/null 2>&1; then
+    BACKEND_OK=1
     break
   fi
   sleep 5
 done
+[ "$BACKEND_OK" -eq 1 ] || echo "Peringatan: OpenWA backend belum healthy. Cek: docker logs openwa-api"
 
 API_KEY=""
 if docker exec openwa-api test -f /app/data/.api-key 2>/dev/null; then
@@ -147,11 +169,11 @@ fi
 
 echo ""
 echo "Installed."
-echo "Portal (login): http://<server-ip>:$PUBLIC_PORT"
+echo "Portal (login): http://<server-ip>:$PORTAL_PORT"
 echo "OpenWA backend:  http://127.0.0.1:$BACKEND_PORT (internal)"
 if [ -n "$API_KEY" ]; then
   echo "OpenWA Admin API key: $API_KEY"
 else
   echo "OpenWA Admin API key: docker exec openwa-api cat /app/data/.api-key"
 fi
-echo "Portal users: login -> /users (admin only)"
+echo "Portal: login pertama membuat akun admin, lalu menu /portal/users"
