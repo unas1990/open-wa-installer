@@ -23,15 +23,15 @@ details summary{cursor:pointer;color:#38bdf8}
 </style></head><body>
 <nav>
   <a href="/auto-login">OpenWA</a>
-  <a href="/my/sessions">Sesi Saya</a>
-  <a href="/my/key">Key Saya</a>
+  <a href="/portal/my/sessions">Sesi Saya</a>
+  <a href="/portal/my/key">Key Saya</a>
   <% if(user.role==='admin'){ %>
-    <a href="/users">Users</a>
-    <a href="/sessions">Semua Sesi</a>
-    <a href="/api-key">API Key Admin</a>
+    <a href="/portal/users">Users</a>
+    <a href="/portal/sessions">Semua Sesi</a>
+    <a href="/portal/api-key">API Key Admin</a>
   <% } %>
   <span class="spacer"></span>
   <span class="muted"><%= user.username %> (<%= user.role %>)</span>
-  <a href="/password">Password</a>
+  <a href="/portal/password">Password</a>
   <form method="post" action="/logout" style="display:inline"><button class="link">Logout</button></form>
 </nav>

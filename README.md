@@ -35,9 +35,9 @@ Installer akan:
 
 - Portal login: `http://<IP-Server>:<PUBLIC_PORT>`
 - Setelah login, dashboard OpenWA tampil (via proxy)
-- Kelola user: `/users` (admin)
-- Kelola semua sesi: `/sessions` (admin)
-- API key root OpenWA: `/api-key` (admin) atau `docker exec openwa-api cat /app/data/.api-key`
+- Kelola user: `/portal/users` (admin)
+- Kelola semua sesi: `/portal/sessions` (admin)
+- API key root OpenWA: `/portal/api-key` (admin) atau `docker exec openwa-api cat /app/data/.api-key`
 
 ## Update
 

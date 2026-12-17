@@ -30,7 +30,6 @@ app.use((req, res, next) => {
 });
 
 const urlencoded = express.urlencoded({ extended: true });
-const json = express.json();
 
 // Every route below talks to OpenWA over the network; a rejection becomes a
 // readable error page instead of an unhandled promise.
@@ -85,9 +84,14 @@ app.get(
   }),
 );
 
+// Every portal page lives under /portal so it never shadows a dashboard SPA
+// route (/sessions, /chats, ...): reloading those must reach OpenWA, not us.
+
 // change password
-app.get('/password', auth.requireAuth, (req, res) => res.render('password', { user: req.session.user, error: null }));
-app.post('/password', auth.requireAuth, urlencoded, (req, res) => {
+app.get('/portal/password', auth.requireAuth, (req, res) =>
+  res.render('password', { user: req.session.user, error: null }),
+);
+app.post('/portal/password', auth.requireAuth, urlencoded, (req, res) => {
   const u = db.prepare('SELECT * FROM users WHERE id=?').get(req.session.userId);
   if (!u || !auth.checkPassword(req.body.old || '', u.password_hash)) {
     return res.render('password', { user: req.session.user, error: 'Password lama salah' });
@@ -100,53 +104,48 @@ app.post('/password', auth.requireAuth, urlencoded, (req, res) => {
 });
 
 // ---- admin: portal users ----------------------------------------------------
-app.get('/users', auth.requireRole('admin'), (req, res) => {
+app.get('/portal/users', auth.requireRole('admin'), (req, res) => {
   res.render('users', { user: req.session.user, users: auth.listUsers(), roles: auth.ROLES, error: req.query.error || null });
 });
 
-app.post('/users/create', auth.requireRole('admin'), urlencoded, (req, res) => {
+app.post('/portal/users/create', auth.requireRole('admin'), urlencoded, (req, res) => {
   try {
     auth.createUser(req.body.username, req.body.password, req.body.role);
   } catch (e) {
-    return res.redirect('/users?error=' + encodeURIComponent(e.message));
+    return res.redirect('/portal/users?error=' + encodeURIComponent(e.message));
   }
-  res.redirect('/users');
+  res.redirect('/portal/users');
 });
 
 app.post(
-  '/users/:id/role',
+  '/portal/users/:id/role',
   auth.requireRole('admin'),
   urlencoded,
   wrap(async (req, res) => {
     auth.updateUserRole(req.params.id, req.body.role);
     const u = auth.getUserById(req.params.id);
     if (u && u.openwa_key_id) await accounts.syncUserKey(u);
-    res.redirect('/users');
+    res.redirect('/portal/users');
   }),
 );
 
-app.post(
-  '/users/:id/can-create',
-  auth.requireRole('admin'),
-  urlencoded,
-  (req, res) => {
-    auth.setCanCreateSessions(req.params.id, req.body.allowed === '1');
-    res.redirect('/users');
-  },
-);
+app.post('/portal/users/:id/can-create', auth.requireRole('admin'), urlencoded, (req, res) => {
+  auth.setCanCreateSessions(req.params.id, req.body.allowed === '1');
+  res.redirect('/portal/users');
+});
 
 app.post(
-  '/users/:id/key/regenerate',
+  '/portal/users/:id/key/regenerate',
   auth.requireRole('admin'),
   wrap(async (req, res) => {
     const u = auth.getUserById(req.params.id);
     if (u) await accounts.regenerateUserKey(u);
-    res.redirect('/users');
+    res.redirect('/portal/users');
   }),
 );
 
 app.post(
-  '/users/:id/delete',
+  '/portal/users/:id/delete',
   auth.requireRole('admin'),
   wrap(async (req, res) => {
     if (String(req.params.id) !== String(req.session.user.id)) {
@@ -160,13 +159,13 @@ app.post(
       }
       auth.deleteUser(req.params.id);
     }
-    res.redirect('/users');
+    res.redirect('/portal/users');
   }),
 );
 
 // ---- admin: WhatsApp sessions ----------------------------------------------
 app.get(
-  '/sessions',
+  '/portal/sessions',
   auth.requireRole('admin'),
   wrap(async (req, res) => {
     const sessions = await openwa.listSessions();
@@ -177,13 +176,13 @@ app.get(
 );
 
 app.post(
-  '/sessions/create',
+  '/portal/sessions/create',
   auth.requireRole('admin'),
   urlencoded,
   wrap(async (req, res) => {
     const name = (req.body.name || '').trim();
     if (!/^[a-zA-Z0-9-]{3,50}$/.test(name)) {
-      return res.redirect('/sessions?error=' + encodeURIComponent('Nama sesi 3-50 karakter: huruf, angka, tanda hubung'));
+      return res.redirect('/portal/sessions?error=' + encodeURIComponent('Nama sesi 3-50 karakter: huruf, angka, tanda hubung'));
     }
     const session = await openwa.createSession(name);
     if (req.body.user_id) {
@@ -191,12 +190,12 @@ app.post(
       const u = auth.getUserById(req.body.user_id);
       if (u) await accounts.syncUserKey(u);
     }
-    res.redirect('/sessions');
+    res.redirect('/portal/sessions');
   }),
 );
 
 app.post(
-  '/sessions/:id/assign',
+  '/portal/sessions/:id/assign',
   auth.requireRole('admin'),
   urlencoded,
   wrap(async (req, res) => {
@@ -208,12 +207,12 @@ app.post(
     for (const u of auth.listUsers()) {
       if (u.openwa_key_id) await accounts.syncUserKey(u);
     }
-    res.redirect('/sessions');
+    res.redirect('/portal/sessions');
   }),
 );
 
 app.post(
-  '/sessions/:id/delete',
+  '/portal/sessions/:id/delete',
   auth.requireRole('admin'),
   wrap(async (req, res) => {
     try {
@@ -222,13 +221,13 @@ app.post(
       if (e.status !== 404) throw e;
     }
     auth.unassignSession(req.params.id);
-    res.redirect('/sessions');
+    res.redirect('/portal/sessions');
   }),
 );
 
 // ---- user: my sessions and my key -------------------------------------------
 app.get(
-  '/my/sessions',
+  '/portal/my/sessions',
   auth.requireAuth,
   wrap(async (req, res) => {
     let user = auth.getUserById(req.session.user.id);
@@ -239,7 +238,7 @@ app.get(
 );
 
 app.post(
-  '/my/sessions/create',
+  '/portal/my/sessions/create',
   auth.requireAuth,
   urlencoded,
   wrap(async (req, res) => {
@@ -249,14 +248,14 @@ app.post(
     try {
       await accounts.createSessionFor(user, name);
     } catch (e) {
-      return res.redirect('/my/sessions?error=' + encodeURIComponent(e.message));
+      return res.redirect('/portal/my/sessions?error=' + encodeURIComponent(e.message));
     }
-    res.redirect('/my/sessions');
+    res.redirect('/portal/my/sessions');
   }),
 );
 
 app.get(
-  '/my/key',
+  '/portal/my/key',
   auth.requireAuth,
   wrap(async (req, res) => {
     let user = auth.getUserById(req.session.user.id);
@@ -266,17 +265,17 @@ app.get(
 );
 
 app.post(
-  '/my/key/regenerate',
+  '/portal/my/key/regenerate',
   auth.requireAuth,
   wrap(async (req, res) => {
     const user = auth.getUserById(req.session.user.id);
     await accounts.regenerateUserKey(user);
-    res.redirect('/my/key');
+    res.redirect('/portal/my/key');
   }),
 );
 
 // show the OpenWA root admin API key (admin only)
-app.get('/api-key', auth.requireRole('admin'), (req, res) => {
+app.get('/portal/api-key', auth.requireRole('admin'), (req, res) => {
   let key = '';
   let error = false;
   try {
@@ -315,7 +314,7 @@ app.use((err, req, res, next) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;
   res.status(status).type('html').send(`<!DOCTYPE html><html><body style="font-family:system-ui;background:#0f172a;color:#e2e8f0;padding:32px">
 <h1>Terjadi kesalahan</h1><p>${String(err.message || err).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c])}</p>
-<p><a style="color:#38bdf8" href="/users">Kembali</a></p></body></html>`);
+<p><a style="color:#38bdf8" href="/portal/users">Kembali</a></p></body></html>`);
 });
 
 const port = process.env.PORT || 2785;

@@ -3,7 +3,7 @@
 
 <div class="card">
 <h2>Buat Sesi Baru</h2>
-<form method="post" action="/sessions/create" class="row">
+<form method="post" action="/portal/sessions/create" class="row">
 <input name="name" placeholder="nama sesi" required>
 <select name="user_id">
   <option value="">(tanpa pemilik)</option>
@@ -24,14 +24,14 @@
 <td><%= s.owner ? s.owner.username : '-' %></td>
 <td>
   <div class="row">
-  <form method="post" action="/sessions/<%= s.id %>/assign" class="row">
+  <form method="post" action="/portal/sessions/<%= s.id %>/assign" class="row">
     <select name="user_id">
       <option value="">(lepas)</option>
       <% users.forEach(u=>{ %><option value="<%= u.id %>" <%= s.owner && s.owner.id===u.id ? 'selected' : '' %>><%= u.username %></option><% }) %>
     </select>
     <button type="submit" class="secondary">Set pemilik</button>
   </form>
-  <form method="post" action="/sessions/<%= s.id %>/delete" onsubmit="return confirm('Hapus sesi WhatsApp ini?')"><button type="submit" class="danger">Hapus</button></form>
+  <form method="post" action="/portal/sessions/<%= s.id %>/delete" onsubmit="return confirm('Hapus sesi WhatsApp ini?')"><button type="submit" class="danger">Hapus</button></form>
   </div>
 </td>
 </tr>

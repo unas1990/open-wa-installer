@@ -3,7 +3,7 @@
 
 <div class="card">
 <h2>Tambah User</h2>
-<form method="post" action="/users/create" class="row">
+<form method="post" action="/portal/users/create" class="row">
 <input name="username" placeholder="username" required>
 <input name="password" type="password" placeholder="password" required>
 <select name="role"><% roles.slice().reverse().forEach(r=>{ %><option value="<%= r %>"><%= r %></option><% }) %></select>
@@ -19,14 +19,14 @@
 <td><%= u.id %></td>
 <td><%= u.username %></td>
 <td>
-  <form method="post" action="/users/<%= u.id %>/role" class="row">
+  <form method="post" action="/portal/users/<%= u.id %>/role" class="row">
     <select name="role"><% roles.forEach(r=>{ %><option value="<%= r %>" <%= r===u.role?'selected':'' %>><%= r %></option><% }) %></select>
     <button type="submit" class="secondary">Set</button>
   </form>
 </td>
 <td><span class="badge"><%= u.session_count %></span></td>
 <td>
-  <form method="post" action="/users/<%= u.id %>/can-create">
+  <form method="post" action="/portal/users/<%= u.id %>/can-create">
     <input type="hidden" name="allowed" value="<%= u.can_create_sessions ? '0' : '1' %>">
     <button type="submit" class="<%= u.can_create_sessions ? '' : 'secondary' %>"><%= u.can_create_sessions ? 'Ya' : 'Tidak' %></button>
   </form>
@@ -38,9 +38,9 @@
 </td>
 <td>
   <div class="row">
-  <form method="post" action="/users/<%= u.id %>/key/regenerate"><button type="submit" class="secondary">Regenerate key</button></form>
+  <form method="post" action="/portal/users/<%= u.id %>/key/regenerate"><button type="submit" class="secondary">Regenerate key</button></form>
   <% if(String(u.id)!==String(user.id)){ %>
-  <form method="post" action="/users/<%= u.id %>/delete" onsubmit="return confirm('Hapus user ini?')"><button class="danger" type="submit">Delete</button></form>
+  <form method="post" action="/portal/users/<%= u.id %>/delete" onsubmit="return confirm('Hapus user ini?')"><button class="danger" type="submit">Delete</button></form>
   <% } %>
   </div>
 </td>

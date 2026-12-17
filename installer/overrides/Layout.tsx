@@ -91,13 +91,13 @@ export function Layout({ onLogout, userRole }: LayoutProps) {
   // Portal pages are served outside this SPA by the installer's auth portal, so
   // they are plain links (full page navigation), not react-router routes.
   const portalItems = [
-    { href: '/my/sessions', icon: Smartphone, label: t('portal.mySessions', { defaultValue: 'Sesi Saya' }) },
-    { href: '/my/key', icon: Key, label: t('portal.myKey', { defaultValue: 'Key Saya' }) },
-    { href: '/password', icon: Lock, label: t('portal.password', { defaultValue: 'Ganti Password' }) },
+    { href: '/portal/my/sessions', icon: Smartphone, label: t('portal.mySessions', { defaultValue: 'Sesi Saya' }) },
+    { href: '/portal/my/key', icon: Key, label: t('portal.myKey', { defaultValue: 'Key Saya' }) },
+    { href: '/portal/password', icon: Lock, label: t('portal.password', { defaultValue: 'Ganti Password' }) },
     ...(userRole === 'admin'
       ? [
-          { href: '/users', icon: UserCheck, label: t('portal.users', { defaultValue: 'Kelola User' }) },
-          { href: '/sessions', icon: Server, label: t('portal.allSessions', { defaultValue: 'Semua Sesi' }) },
+          { href: '/portal/users', icon: UserCheck, label: t('portal.users', { defaultValue: 'Kelola User' }) },
+          { href: '/portal/sessions', icon: Server, label: t('portal.allSessions', { defaultValue: 'Semua Sesi' }) },
         ]
       : []),
   ];
