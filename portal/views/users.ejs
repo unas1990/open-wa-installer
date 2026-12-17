@@ -6,7 +6,7 @@
 <form method="post" action="/users/create" class="row">
 <input name="username" placeholder="username" required>
 <input name="password" type="password" placeholder="password" required>
-<select name="role"><% roles.forEach(r=>{ %><option value="<%= r %>"><%= r %></option><% }) %></select>
+<select name="role"><% roles.slice().reverse().forEach(r=>{ %><option value="<%= r %>"><%= r %></option><% }) %></select>
 <button type="submit">Create</button>
 </form>
 <p class="muted">API key OpenWA tiap user dibuat otomatis saat pertama login. User non-admin hanya melihat sesi yang ditugaskan ke dia.</p>
