@@ -36,9 +36,26 @@ if [ ! -d "$OPENWA_DIR/.git" ]; then
   rm -rf "$OPENWA_DIR"
   git clone "$REPO_URL" "$OPENWA_DIR"
 else
-  cd "$OPENWA_DIR" && git pull --ff-only
+  cd "$OPENWA_DIR"
+  # The dashboard menu override is reapplied below; drop it so the pull is clean.
+  git checkout -- dashboard/src/components/Layout.tsx dashboard/src/components/Layout.css dashboard/src/pages/Sessions.tsx 2>/dev/null || true
+  git pull --ff-only
 fi
 cd "$OPENWA_DIR"
+
+# Dashboard override: adds the portal pages to the OpenWA sidebar. Pinned to the
+# OpenWA release it was written against; on a newer checkout the stock menu is
+# kept rather than risking a build against changed component code.
+SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+OVERRIDES_DIR="$SRC_DIR/installer/overrides"
+if [ -f "$OVERRIDES_DIR/Layout.tsx" ] && [ "$(git rev-parse --short HEAD)" = "2ebdf495b" ]; then
+  cp "$OVERRIDES_DIR/Layout.tsx" dashboard/src/components/Layout.tsx
+  cp "$OVERRIDES_DIR/Layout.css" dashboard/src/components/Layout.css
+  cp "$OVERRIDES_DIR/Sessions.tsx" dashboard/src/pages/Sessions.tsx
+  echo "Dashboard portal menu applied."
+else
+  echo "Dashboard portal menu not applied (OpenWA version differs or override missing)."
+fi
 
 PUBLIC_PORT=$(whiptail --inputbox "Public portal port" 8 40 2785 3>&1 1>&2 2>&3)
 BACKEND_PORT=2786
@@ -70,7 +87,6 @@ if ! docker compose -f docker-compose.dev.yml up -d --build; then
 fi
 
 # Portal setup
-SRC_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$PORTAL_DIR"
 rsync -a --exclude node_modules --exclude .git --exclude data "$SRC_DIR/portal/" "$PORTAL_DIR/" 2>/dev/null || cp -r "$SRC_DIR/portal"/* "$PORTAL_DIR"/
 cd "$PORTAL_DIR"

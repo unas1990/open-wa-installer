@@ -13,6 +13,7 @@ Installer untuk OpenWA resmi (https://www.open-wa.org/) dengan portal login (use
   - membuat sesi WhatsApp dan menetapkan pemiliknya,
   - mengizinkan atau memblokir user membuat sesi sendiri.
 - User bisa melihat API key-nya sendiri, dan membuat sesi baru kalau diizinkan.
+- Menu portal (**Sesi Saya**, **Key Saya**, **Kelola User**, **Semua Sesi**) juga muncul di sidebar dashboard OpenWA.
 - Login ke dashboard OpenWA otomatis (cookie sesi dipertukarkan oleh portal, bukan key ditempel di browser).
 
 ## Install (Ubuntu 24)
